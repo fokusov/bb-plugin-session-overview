@@ -42,23 +42,6 @@
   border-radius: 8px;
 }
 
-.session-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-}
-
-.session-tree { display: grid; gap: 4px; }
-.session-tree button {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-}
-
-.session-timeline li + li { margin-block-start: 4px; }
-
 .session-panel.session-compact {
   box-sizing: border-box;
   height: 100%;

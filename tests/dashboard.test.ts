@@ -17,10 +17,18 @@ import { summarizeTaskCost, type CostTask, type CostThread } from "../lib/dashbo
 import { operationSourceGit, reportFreshness, summarizeQuality, type OperationEntry } from "../lib/dashboard-quality.ts";
 import { passportSchema } from "../lib/passport.ts";
 import { operationActivityEvents, readProjectOperations, summarizeOpenSpec, taskActivityEvents } from "../lib/dashboard-data.ts";
-import { summarizeThreadHistory } from "../lib/dashboard-usage.ts";
-import type { AgentEvent } from "../lib/session-agents.ts";
+import { hasLegacyReviewerMetadata, summarizeThreadHistory, type UsageHistoryEvent } from "../lib/dashboard-usage.ts";
 
 const at = (year: number, month: number, day: number, hour = 12) => new Date(year, month - 1, day, hour).getTime();
+
+test("recognizes recorded reviewer threads after the review UI is removed", () => {
+  const metadata = { role: "reviewer", taskId: "task-1", parentThreadId: "parent", runId: "run-1", reviewMode: "isolated-worktree" };
+  assert.equal(hasLegacyReviewerMetadata(metadata), true);
+  assert.equal(hasLegacyReviewerMetadata({ ...metadata, role: "worker" }), false);
+  assert.equal(hasLegacyReviewerMetadata({ ...metadata, parentThreadId: " " }), false);
+  assert.equal(hasLegacyReviewerMetadata({ ...metadata, runId: 7 }), false);
+  assert.equal(hasLegacyReviewerMetadata(null), false);
+});
 
 test("observed deltas reconcile after resets, independently of turn coverage", () => {
   const thread = { id: "t", projectId: "p", environmentId: "a", title: "Review", titleFallback: null, status: "idle",
@@ -36,7 +44,7 @@ test("observed deltas reconcile after resets, independently of turn coverage", (
     token(1, 100, "prior"), token(3, 130, "r1"), token(3, 130, "r1"), token(4, 140),
     review, { ...review, seq: 6 }, token(7, 8, "r2"), token(8, 12, "r2"),
     token(11, 30, "r3", "b"), token(12, 40, "r3", "b"), { ...token(10, 10000), threadId: "other" },
-  ].reverse() as unknown as AgentEvent[];
+  ].reverse() as unknown as UsageHistoryEvent[];
   const result = summarizeThreadHistory(rows, thread, true);
   assert.equal(result.latest, 40);
   assert.equal(result.undated, 30);
@@ -48,7 +56,7 @@ test("observed deltas reconcile after resets, independently of turn coverage", (
   const calendar = buildCalendar(result.events, { metric: "tokens", projectId: "p", period: 2026 }, at(2026, 11, 26));
   assert.equal(calendar.total, 54);
   assert.deepEqual(calendar.cells.flat().filter((row) => row?.count).map((row) => row?.count), [40, 14]);
-  const clear = { ...review, seq: 13, type: "thread/context/cleared" } as unknown as AgentEvent;
+  const clear = { ...review, seq: 13, type: "thread/context/cleared" } as unknown as UsageHistoryEvent;
   assert.equal(summarizeThreadHistory([...rows, clear], thread, false).latest, null);
 });
 

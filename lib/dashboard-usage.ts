@@ -1,13 +1,29 @@
+import type { useSdk } from "@get-bb/plugin-sdk/app";
+import { z } from "zod";
 import type { ActivityEvent } from "./dashboard-activity.ts";
 import type { DashboardThread } from "./dashboard-types.ts";
-import type { AgentEvent } from "./session-agents.ts";
+
+type ThreadEvents = ReturnType<typeof useSdk>["threads"]["events"];
+export type UsageHistoryEvent = Awaited<ReturnType<ThreadEvents["list"]>>[number];
+
+const legacyReviewerMetadata = z.object({
+  role: z.literal("reviewer"),
+  taskId: z.string().trim().min(1),
+  parentThreadId: z.string().trim().min(1),
+  runId: z.string().optional(),
+  reviewMode: z.string().optional(),
+});
+
+export function hasLegacyReviewerMetadata(value: unknown): boolean {
+  return legacyReviewerMetadata.safeParse(value).success;
+}
 
 export const usageSnapshotEventTypes = [
   "thread/tokenUsage/updated", "thread/contextWindowUsage/updated", "thread/context/cleared",
 ] as const;
 export const historyEventTypes = ["thread/tokenUsage/updated", "thread/context/cleared", "turn/completed"] as const;
 
-export function summarizeThreadHistory(rows: readonly AgentEvent[], thread: DashboardThread, reviewer: boolean) {
+export function summarizeThreadHistory(rows: readonly UsageHistoryEvent[], thread: DashboardThread, reviewer: boolean) {
   const history = new Map(rows.filter((row) => row.threadId === thread.id).map((row) => [row.seq, row]));
   const events: ActivityEvent[] = [];
   const turns = new Map<string, { turnId: string; tokens: number; at: number }>();
@@ -17,7 +33,7 @@ export function summarizeThreadHistory(rows: readonly AgentEvent[], thread: Dash
   let undated = 0;
   let resets = 0;
   const title = thread.title || thread.titleFallback || thread.id;
-  const emit = (row: AgentEvent, metric: "turns" | "reviews" | "tokens", detail: string, amount?: number) => {
+  const emit = (row: UsageHistoryEvent, metric: "turns" | "reviews" | "tokens", detail: string, amount?: number) => {
     events.push({
       id: `${thread.id}:${row.seq}:${metric}`, projectId: thread.projectId, threadId: thread.id,
       metric, source: "agent", at: row.createdAt, title, detail, amount,

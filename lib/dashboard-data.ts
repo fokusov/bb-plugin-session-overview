@@ -22,8 +22,7 @@ import type { CostTask, CostThread, TaskLink } from "./dashboard-cost.ts";
 import type { OperationEntry, OperationReport, WorkspaceQuality } from "./dashboard-quality.ts";
 import { isBuildAction } from "./dashboard-quality.ts";
 import type { DashboardThread } from "./dashboard-types.ts";
-import { historyEventTypes, summarizeThreadHistory, usageSnapshotEventTypes, type ProjectUsageHistory } from "./dashboard-usage.ts";
-import { parseOrchestrationMetadata } from "./session-agents.ts";
+import { hasLegacyReviewerMetadata, historyEventTypes, summarizeThreadHistory, usageSnapshotEventTypes, type ProjectUsageHistory } from "./dashboard-usage.ts";
 import type { PassportSnapshot } from "./passport.ts";
 import { passportSchema, passportV2Schema } from "./passport.ts";
 
@@ -546,7 +545,7 @@ export async function readProjectUsage(
   }).catch(() => null) : { threads: [] };
   history.reviewerMetadata = metadata !== null;
   const reviewers = new Set(metadata?.threads.flatMap(({ threadId, metadata: row }) =>
-    parseOrchestrationMetadata(row.orchestration)?.role === "reviewer" ? [threadId] : []) ?? []);
+    hasLegacyReviewerMetadata(row.orchestration) ? [threadId] : []) ?? []);
   const worker = async () => {
     for (;;) {
       const thread = selected[next++];

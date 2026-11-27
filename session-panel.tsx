@@ -147,7 +147,6 @@ function WorkSection({ overview }: { overview: SessionOverview }) {
 function SessionContent({ threadId, environment }: ExperimentalThreadTabProps) {
   const sdk = useSdk();
   const navigate = useBbNavigate();
-  const panel = experimental_useAppPanel();
   const { providers } = experimental_useProviders();
   const environmentId = environment?.id ?? null;
   const [result, setResult] = useState<SessionOverview | null | undefined>();
@@ -246,7 +245,7 @@ function SessionContent({ threadId, environment }: ExperimentalThreadTabProps) {
     </section>}
     <SessionTelemetry key={JSON.stringify([threadId, thread.providerId, model, hostId, workspacePath])} threadId={threadId} providerId={thread.providerId} hostId={hostId} workspacePath={workspacePath} />
     <section className="session-section" aria-label="Связанные треды">
-      <SessionRow label={<button type="button" onClick={() => panel.openTab({ tab: { id: "agents", context: { kind: "thread" }, availability: "action" } })}>Агенты</button>}>
+      <SessionRow label="Дочерние треды">
         {children ? children.length > 20 ? "20+" : children.length : "Нет данных"}
       </SessionRow>
       {(!!children?.length || parent || thread.parentThreadId) && <details>
@@ -256,7 +255,7 @@ function SessionContent({ threadId, environment }: ExperimentalThreadTabProps) {
       {children?.length ? <ul>{children.slice(0, 20).map((child) =>
         <li key={child.id}><button type="button" onClick={() => navigate.toThread(child.id)}>{threadTitle(child)}</button></li>
       )}</ul> : <p>{children ? "Нет видимых дочерних тредов." : "Список дочерних тредов недоступен."}</p>}
-      {children && children.length > 20 && <p>Ещё треды доступны во вкладке «Агенты».</p>}
+      {children && children.length > 20 && <p>Показаны первые 20 дочерних тредов.</p>}
       </details>}
     </section>
     <section className="session-section" aria-label="Последний ход">
